@@ -23,11 +23,14 @@ Give it a run folder from netcap:
 python -m netaudit "../network capture/out/books.toscrape.com-20261213-211518"
 ```
 
-It prints a table of the problems it found and where it saved the report. Info findings are only counted here, you'll find them at the end of `report.md`:
+It prints a plain-English verdict, then a table of the problems it found with what an attacker could do with each. Info notes are only counted here, you'll find them at the end of `report.md`:
 
 ```
-+ 9 info findings in report.md
-22 findings (9 medium, 4 low, 9 info) from 163 checks
+⚠️ No critical problems, but 13 weaker spots that make attacks easier.
+...table of problems with an "Attacker could…" column...
++ 9 info notes in report.md
+13 problems (9 medium, 4 low, 9 info) from 163 checks
+Open report.md for how each works, how to check it, and links to read more.
 Done in 2.9s -> audits/books.toscrape.com-20261213-211518
 ```
 
@@ -52,7 +55,7 @@ Each audit gets a folder named after the netcap run it read, for example `audits
 
 ```
 findings.json     every finding, for other tools to read
-report.md         the same findings written out for people, grouped by type, with evidence and how to fix each one
+report.md         the findings written for a learner: what's wrong in plain words, how attackers use it, how to check it yourself, links to read more, and (folded) how the owner fixes it
 surface.json      every endpoint and parameter netaudit found, for a future active tester
 ```
 
@@ -77,7 +80,8 @@ checks/        the actual checks, one file per group (headers.py, cookies.py, ..
   html.py      parse_page() pulls the forms, scripts, links and comments out of a page
   patterns.py  what secrets and personal data look like, find_secrets() and find_pii()
   jwt_tools.py find_jwts() and decode_jwt()
-report.py      writes findings.json and report.md and prints the table
+playbook.py    the learner's view of every check: plain words, how attackers use it, how to check it, docs
+report.py      writes findings.json and report.md (joining in playbook.py) and prints the table
 cli.py         the command line, runs every check
 tests/         fake captures and the tests that run on them
 ```

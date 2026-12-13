@@ -1,4 +1,4 @@
-NETAUDIT_VERSION = "0.2.1"
+NETAUDIT_VERSION = "0.3.0"
 FORMAT_VERSION = 1                    # version of findings.json, see FORMAT.md
 SUPPORTED_NETCAP_FORMATS = {1}        # netcap format_version values we know how to read
 MAX_BODY_BYTES = 5 * 1024 * 1024      # bigger bodies are skipped when reading as text

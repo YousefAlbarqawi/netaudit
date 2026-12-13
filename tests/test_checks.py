@@ -111,3 +111,49 @@ def test_inside_banner_is_not_a_session_cookie():
     assert is_session({"name": "PHPSESSID"})
     assert is_session({"name": "laravel_session"})
     assert is_session({"name": "connect.sid"})
+
+
+# ---- playbook: the learner-facing layer over every finding ----
+
+def test_every_check_has_a_playbook_entry():
+    """Each check id must map to a specific playbook entry (not just a category fallback)."""
+    from netaudit.playbook import PLAYBOOK
+    missing = [cid for cid, _, _ in CHECKS if cid not in PLAYBOOK]
+    assert not missing, f"check ids with no playbook entry: {missing}"
+
+
+def test_playbook_entries_are_well_formed():
+    """Every entry needs plain words, a verify step, and at least one real doc link."""
+    from netaudit.playbook import PLAYBOOK
+    for cid, _, _ in CHECKS:
+        entry = PLAYBOOK[cid]
+        assert entry["plain"] and entry["impact"] and entry["why"], f"{cid} has empty text"
+        assert entry["verify"], f"{cid} has no verify steps"
+        assert entry["docs"], f"{cid} has no docs"
+        for title, url in entry["docs"]:
+            assert title and url.startswith("https://"), f"{cid} has a bad doc link: {url!r}"
+
+
+def test_enrich_adds_fields_and_fills_url():
+    from netaudit.playbook import enrich
+    f = {"id": "cookies.no_httponly", "key": "", "cwe": "CWE-1004",
+         "urls": ["https://site.example/login"], "count": 3, "evidence": "x"}
+    out = enrich(f)
+    assert out["plain"] and out["impact"] and out["verify"]
+    assert any("https://site.example/login" in step for step in out["verify"])
+    # the CWE becomes a doc link automatically
+    assert any(d["url"].endswith("1004.html") for d in out["docs"])
+
+
+def test_report_renders_attacker_sections():
+    """The rendered report must speak to a learner, not only a developer."""
+    from netaudit.cli import run_checks
+    from netaudit.report import build_result, write_markdown
+    run = load_run(HERE / "fixture-run")
+    findings, errors, checks_run = run_checks(run, None, None)
+    result = build_result(run, merge_findings(findings), errors, checks_run)
+    out = HERE / "fixture-run" / "report.md"
+    write_markdown(out, result)
+    text = out.read_text()
+    for marker in ["In plain words", "Check it yourself", "Learn more", "How to read the risk levels"]:
+        assert marker in text, f"report is missing section: {marker}"

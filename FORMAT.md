@@ -29,12 +29,19 @@ New fields can be added without changing `format_version`. It changes only if a 
 | `severity` | string | `critical`, `high`, `medium`, `low`, `info` |
 | `confidence` | string | `confirmed`, `likely`, `candidate` |
 | `category` | string | Group, e.g. `headers` |
-| `description` | string | Why it matters |
+| `description` | string | Why it matters (developer-oriented) |
 | `evidence` | string | What in the data shows it |
-| `fix` | string | How to fix it |
+| `fix` | string | How a site owner would fix it |
 | `cwe` | string or null | e.g. `CWE-693` |
 | `urls` | list of strings | Up to 5 example URLs |
 | `count` | int | How many times it was seen across pages |
+| `plain` | string | One plain-language sentence a non-expert can understand |
+| `impact` | string | Short phrase: what an attacker could end up with |
+| `why` | string | Why attackers care about this class of weakness |
+| `verify` | list of strings | Harmless, read-only steps to confirm it yourself (authorized testing only). `{url}` is pre-filled with the first example URL |
+| `docs` | list of objects | Reputable reading, each `{title, url}`. A CWE link is appended automatically when `cwe` is set |
+
+The `plain`, `impact`, `why`, `verify` and `docs` fields come from `netaudit/playbook.py`, which is joined onto each finding at report time. They are additive, so `format_version` stays `1`.
 
 ## surface.json
 
