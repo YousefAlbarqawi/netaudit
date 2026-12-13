@@ -4,6 +4,8 @@ netaudit reads a folder that [netcap](../network%20capture) saved and looks thro
 
 It never sends a single request to the site. Everything it knows comes from what netcap already recorded, so it's safe to run on any capture you have. That also means some bugs can't be proven from recorded traffic alone (SQL injection for example), so netaudit tells you how sure it is about every finding.
 
+The report is written for someone learning to find and understand web vulnerabilities, not for the developer who has to fix them. Every finding says, in plain words, what's wrong, how attackers use it, how to check it yourself (read-only, on sites you're allowed to test), and where to read more. The developer's fix is still there, folded away at the end of each finding.
+
 ## Install
 
 This tool was built and tested on Python 3.14.6 i haven't tested it on older versions.
@@ -114,6 +116,8 @@ Then add one line to `CHECKS` in `checks/__init__.py` so netaudit runs it. Use t
 ```python
 ("example.my_check", "example", example.my_check),
 ```
+
+Finally, add a matching entry to `PLAYBOOK` in `netaudit/playbook.py`, keyed by the same id, so the finding gets its plain-words explanation, attacker's view, verify steps and doc links. A test (`test_every_check_has_a_playbook_entry`) fails until you do. Use `E(plain, impact, why, verify, docs)`; put `{url}` in a verify step where the example URL should go. For a check that reports different issues under different `key` values (like `headers.missing`), you can add `(id, key)` entries that override the plain `id` one.
 
 `loader.py` has helpers so checks don't have to deal with files: `main_document(page)` gives you the page's own HTML request, `read_body(page, record)` gives you a response body as text, and `read_html(page)` gives you the final page HTML.
 
