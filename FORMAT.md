@@ -2,7 +2,7 @@
 
 **format_version: 1**
 
-Each audit writes `<out>/<run folder name>/findings.json` and `report.md`. `report.md` is for humans and can change at any time. Tools should read `findings.json`.
+Each audit writes `<out>/<run folder name>/findings.json`, `surface.json` and `report.md`. `report.md` is for humans and can change at any time. Tools should read the two JSON files.
 
 New fields can be added without changing `format_version`. It changes only if a field is renamed, removed, or changes meaning.
 
@@ -23,7 +23,7 @@ New fields can be added without changing `format_version`. It changes only if a 
 
 | Field | Type | Meaning |
 |---|---|---|
-| `id` | string | Check id, e.g. `headers.missing` |
+| `id` | string | The check that found it, e.g. `headers.missing`. Always one of `checks_run`, so you can pass it to `--only` |
 | `key` | string | Tells apart issues from the same check, e.g. the header name |
 | `title` | string | Short description |
 | `severity` | string | `critical`, `high`, `medium`, `low`, `info` |
@@ -35,3 +35,26 @@ New fields can be added without changing `format_version`. It changes only if a 
 | `cwe` | string or null | e.g. `CWE-693` |
 | `urls` | list of strings | Up to 5 example URLs |
 | `count` | int | How many times it was seen across pages |
+
+## surface.json
+
+Every endpoint on the site netaudit could find, for a future active tester. It comes from the recorded requests, the forms in `page.html`, netcap's `api_routes.json` and `routes.json`, and API paths written in the site's JavaScript.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `url` | string | Start URL of the run |
+| `endpoints` | list | Below, sorted by URL |
+| `websockets` | list of strings | WebSocket URLs, without query strings |
+
+### An endpoint
+
+| Field | Type | Meaning |
+|---|---|---|
+| `method` | string | `GET`, `POST`, ... |
+| `url` | string | Address with ids replaced by `{id}`, like `api_routes.json` |
+| `params` | object | Parameter names by where they go: `query`, `form`, `json` and `headers`. `headers` only lists `x-*` and `authorization` |
+| `content_types` | list of strings | Response content types seen |
+| `statuses` | list of int or null | Every status seen. `null` means no response arrived |
+| `auth` | list of strings | How requests were authenticated: `cookie`, `bearer`, `authorization`, `none` |
+| `sources` | list of strings | Where it was found: `recorded`, `form`, `api_routes`, `route (not visited)`, `javascript` |
+| `examples` | list of strings | Up to 3 real URLs |

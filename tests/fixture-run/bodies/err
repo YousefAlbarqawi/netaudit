@@ -1,0 +1,3 @@
+Traceback (most recent call last):
+  File "/var/www/app/views.py", line 3
+You have an error in your SQL syntax

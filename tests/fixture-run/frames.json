@@ -1,0 +1,7 @@
+[
+ {
+  "url": "https://site.test/?q=%3Cx%22%27%3E&next=https://evil.example/",
+  "name": "",
+  "parent_url": null
+ }
+]

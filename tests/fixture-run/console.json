@@ -1,0 +1,27 @@
+[
+ {
+  "kind": "pageerror",
+  "time": 1797185929.0,
+  "type": "TypeError",
+  "text": "x is undefined",
+  "stack": "at /home/dev/app/src/a.js:1"
+ },
+ {
+  "kind": "console",
+  "time": 1797185929.0,
+  "type": "log",
+  "text": "token: abc123secret",
+  "url": null,
+  "line": null,
+  "column": null
+ },
+ {
+  "kind": "console",
+  "time": 1797185929.0,
+  "type": "error",
+  "url": null,
+  "line": null,
+  "column": null,
+  "text": "Mixed Content: The page at 'https://site.test/' was loaded over HTTPS, but requested an insecure script 'http://cdn.other.com/a.js'. This request has been blocked."
+ }
+]

@@ -40,6 +40,36 @@ def write_json(path, data):
     tmp.replace(path)  # never leaves a half-written file if we're stopped mid-write
 
 
+def finding_lines(f, related):
+    """One finding written out in full."""
+    lines = ["", f"### [{f['severity'].upper()}] {f['title']}", ""]
+    info = f"`{f['id']}` · confidence: {f['confidence']} · seen {f['count']}x"
+    if f["cwe"]:
+        info += f" · {f['cwe']}"
+    lines += [info, ""]
+    if f["description"]:
+        lines += [f["description"], ""]
+    if f["evidence"]:
+        lines += ["**Evidence:**", "", "```", str(f["evidence"]), "```", ""]
+    if f["fix"]:
+        lines += [f"**Fix:** {f['fix']}", ""]
+    if f["urls"]:
+        lines += ["**Examples:**", ""]
+        lines += [f"- {url}" for url in f["urls"]]
+        lines.append("")
+    if related:
+        lines.append("**Related:** " + "; ".join(related))
+        lines.append("")
+    return lines
+
+
+def related_titles(f, findings):
+    """Other non-info findings that share an example URL with this one."""
+    urls = set(f["urls"])
+    return [o["title"] for o in findings
+            if o is not f and o["severity"] != "info" and urls & set(o["urls"])][:5]
+
+
 def write_markdown(path, result):
     run = result["run"]
     lines = [
@@ -55,25 +85,27 @@ def write_markdown(path, result):
     for severity, count in result["counts"].items():
         lines.append(f"| {severity} | {count} |")
 
-    for f in result["findings"]:
-        lines.append("")
-        lines.append(f"## [{f['severity'].upper()}] {f['title']}")
-        lines.append("")
-        info = f"`{f['id']}` · confidence: {f['confidence']} · seen {f['count']}x"
-        if f["cwe"]:
-            info += f" · {f['cwe']}"
-        lines.append(info)
-        lines.append("")
-        if f["description"]:
-            lines += [f["description"], ""]
-        if f["evidence"]:
-            lines += ["**Evidence:**", "", "```", str(f["evidence"]), "```", ""]
-        if f["fix"]:
-            lines += [f"**Fix:** {f['fix']}", ""]
-        if f["urls"]:
-            lines += ["**Examples:**", ""]
-            for url in f["urls"]:
-                lines.append(f"- {url}")
+    # Real problems, grouped by category. Groups with the worst finding come first.
+    problems = [f for f in result["findings"] if f["severity"] != "info"]
+    categories = []
+    for f in problems:  # findings are already sorted most severe first
+        if f["category"] not in categories:
+            categories.append(f["category"])
+    for category in categories:
+        lines += ["", f"## {category}"]
+        for f in problems:
+            if f["category"] == category:
+                lines += finding_lines(f, related_titles(f, problems))
+
+    # Info findings are notes and inventories: one short table is enough
+    notes = [f for f in result["findings"] if f["severity"] == "info"]
+    if notes:
+        lines += ["", "## Notes (info)", "", "| Check | Finding | Seen | Example |", "|---|---|---|---|"]
+        for f in notes:
+            example = f["urls"][0] if f["urls"] else ""
+            title = f["title"].replace("|", "/")
+            lines.append(f"| `{f['id']}` | {title} | {f['count']} | {example} |")
+        lines += ["", "Run with `--only <check id>` and read findings.json for the evidence behind a note."]
 
     if result["errors"]:
         lines += ["", "## Internal errors", ""]
@@ -84,15 +116,22 @@ def write_markdown(path, result):
 
 
 def print_summary(result):
+    """Table of real problems. Info findings are only counted, they're in report.md."""
     table = Table(title=f"netaudit: {result['run']['url']}")
     table.add_column("Severity")
     table.add_column("Confidence")
     table.add_column("Finding")
     table.add_column("Seen", justify="right")
+    notes = 0
     for f in result["findings"]:
+        if f["severity"] == "info":
+            notes += 1
+            continue
         color = COLORS[f["severity"]]
         table.add_row(f"[{color}]{f['severity']}[/{color}]", f["confidence"], f["title"], str(f["count"]))
     console.print(table)
+    if notes:
+        console.print(f"[dim]+ {notes} info findings in report.md[/dim]")
 
     parts = []
     for severity, count in result["counts"].items():

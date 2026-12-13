@@ -1,0 +1,12 @@
+[
+ {
+  "name": "session",
+  "value": "Zm9vYmFyYmF6cXV4",
+  "domain": "good.test",
+  "path": "/",
+  "expires": -1,
+  "httpOnly": true,
+  "secure": true,
+  "sameSite": "Lax"
+ }
+]

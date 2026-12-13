@@ -23,11 +23,12 @@ Give it a run folder from netcap:
 python -m netaudit "../network capture/out/books.toscrape.com-20261213-211518"
 ```
 
-It prints a table of everything it found and where it saved the report:
+It prints a table of the problems it found and where it saved the report. Info findings are only counted here, you'll find them at the end of `report.md`:
 
 ```
-5 findings (2 medium, 2 low, 1 info) from 1 checks
-Done in 0.2s -> audits/books.toscrape.com-20261213-211518
++ 9 info findings in report.md
+22 findings (9 medium, 4 low, 9 info) from 163 checks
+Done in 2.9s -> audits/books.toscrape.com-20261213-211518
 ```
 
 ### Options
@@ -51,10 +52,11 @@ Each audit gets a folder named after the netcap run it read, for example `audits
 
 ```
 findings.json     every finding, for other tools to read
-report.md         the same findings written out for people, with evidence and how to fix each one
+report.md         the same findings written out for people, grouped by type, with evidence and how to fix each one
+surface.json      every endpoint and parameter netaudit found, for a future active tester
 ```
 
-Every field in `findings.json` is explained in [FORMAT.md](FORMAT.md).
+Every field in `findings.json` and `surface.json` is explained in [FORMAT.md](FORMAT.md).
 
 Each finding has a **severity** (`critical`, `high`, `medium`, `low`, `info`) and a **confidence**:
 
@@ -71,9 +73,13 @@ If the same problem shows up on 200 pages of a crawl you get one finding that sa
 ```
 loader.py      reads a run folder into plain dicts: the run, and one page per capture folder
 finding.py     make_finding() builds one finding, merge_findings() joins duplicates across pages
-checks/        the actual checks, one file per group (headers.py, ...)
+checks/        the actual checks, one file per group (headers.py, cookies.py, ...)
+  html.py      parse_page() pulls the forms, scripts, links and comments out of a page
+  patterns.py  what secrets and personal data look like, find_secrets() and find_pii()
+  jwt_tools.py find_jwts() and decode_jwt()
 report.py      writes findings.json and report.md and prints the table
 cli.py         the command line, runs every check
+tests/         fake captures and the tests that run on them
 ```
 
 If one check crashes the rest still run. The error shows up at the bottom of `report.md` so you know a check didn't finish.
@@ -86,40 +92,69 @@ A check is just a function that takes the run and returns a list of findings. Pu
 from ..finding import make_finding
 
 
-def cookies_without_secure(run):
+def my_check(run):
     findings = []
     for page in run["pages"]:
         for cookie in page["cookies"]:
-            if cookie["secure"]:
+            if cookie["name"] != "debug":
                 continue
             findings.append(make_finding(
-                "cookies.no_secure", "Cookie without Secure flag", "medium", "cookies",
-                url=page["url"], key=cookie["name"], cwe="CWE-614",
-                evidence=f"{cookie['name']} on {cookie['domain']}", fix="Set the Secure flag."))
+                "example.my_check", "Debug cookie is set", "low", "example",
+                url=page["url"], key=cookie["name"],
+                evidence=f"{cookie['name']} on {cookie['domain']}", fix="Remove the debug cookie."))
     return findings
 ```
 
-Then add one line to `CHECKS` in `checks/__init__.py` so netaudit runs it:
+Then add one line to `CHECKS` in `checks/__init__.py` so netaudit runs it. Use the same id in both places, the tests fail if they don't match:
 
 ```python
-("cookies.no_secure", "cookies", cookies.cookies_without_secure),
+("example.my_check", "example", example.my_check),
 ```
 
 `loader.py` has helpers so checks don't have to deal with files: `main_document(page)` gives you the page's own HTML request, `read_body(page, record)` gives you a response body as text, and `read_html(page)` gives you the final page HTML.
 
-## What's checked so far
+For a whole crawl, `all_records(run)` gives you every request once (crawls load the same scripts on every page) and `text_bodies(run)` gives you every body you can read. If your evidence has a secret in it, wrap it in `mask()` from `finding.py` so the report only shows the start.
 
-- [x] Missing security headers (CSP, HSTS, clickjacking, nosniff, Referrer-Policy, Permissions-Policy)
-- [ ] Information leaks (versions in headers, stack traces, source maps)
-- [ ] Cookies and JWTs
-- [ ] CORS
-- [ ] HTTPS problems (plain http, mixed content, old TLS, bad redirects)
-- [ ] Secrets in responses, storage, URLs, WebSockets and the console
-- [ ] Forms (missing CSRF tokens, passwords sent over http or GET)
-- [ ] DOM XSS sinks and postMessage
-- [ ] Old JavaScript libraries with known vulnerabilities
-- [ ] Third-party scripts without integrity checks
-- [ ] A map of the attack surface (endpoints, parameters) for a future active tester
+## What's checked
+
+163 checks in 19 groups. You can give `--only` and `--skip` a group name or a check name.
+
+| Group | What it looks for | Checks |
+|---|---|---|
+| `headers` | Missing or weak security headers | `missing`, `csp_weak`, `csp_report_only`, `csp_meta_only`, `hsts_weak`, `xfo_invalid`, `xss_protection`, `referrer_unsafe`, `coop_coep_corp`, `duplicate_conflict`, `cache_sensitive`, `content_type_missing`, `nosniff_on_assets`, `json_as_html` |
+| `cookies` | Cookie flags and what's inside cookies | `no_secure`, `no_httponly`, `samesite_none`, `samesite_missing_session`, `long_lived_session`, `broad_domain`, `prefix_misuse`, `readable_data`, `sensitive_value`, `set_over_http`, `third_party_tracking`, `too_many`, `session_in_url` |
+| `jwt` | Login tokens (JWTs), wherever they turn up | `alg_none`, `weak_alg`, `no_exp`, `long_exp`, `expired_accepted`, `sensitive_claims`, `in_storage`, `in_url`, `kid_jku` |
+| `https` | Plain HTTP, mixed content, TLS and certificates | `plain_http`, `no_http_to_https`, `https_to_http_redirect`, `mixed_content`, `form_to_http`, `ws_plain`, `old_tls`, `cert_dates`, `self_signed`, `nav_error_cert`, `hsts_preload_missing`, `unusual_hosts` |
+| `cors` | CORS headers that trust too much | `reflected_origin`, `wildcard_credentials`, `null_origin`, `wildcard_sensitive`, `http_origin_trusted`, `broad_methods_headers`, `vary_missing`, `expose_sensitive` |
+| `redirects` | Open redirects and tokens passed through redirects | `open_redirect_param`, `open_redirect_observed`, `long_chain`, `token_in_redirect` |
+| `secrets` | API keys, tokens and passwords (25 patterns) | `in_body`, `in_storage`, `in_url`, `in_request_headers`, `basic_auth_http`, `in_post_data`, `in_websocket`, `in_console`, `in_referer` |
+| `leaks` | Things the site gives away about itself: versions, errors, files | `version_header`, `debug_header`, `internal_ip`, `stack_trace`, `debug_page`, `sql_error`, `source_map`, `file_paths`, `html_comments`, `directory_listing`, `sensitive_files`, `error_status`, `verbose_api`, `pii`, `robots_paths` |
+| `storage` | localStorage / sessionStorage | `sensitive_keys`, `pii`, `large_objects`, `third_party_origins` |
+| `console` | Browser console messages | `errors`, `csp_violations`, `cors_errors`, `deprecated_apis`, `sensitive_logging` |
+| `websockets` | WebSocket URLs and messages | `cross_site`, `auth_in_url`, `verbose_errors`, `inventory` |
+| `forms` | Login, CSRF and upload forms | `no_csrf`, `csrf_in_get`, `password_get`, `password_http`, `post_password_http`, `password_autocomplete`, `offsite_action`, `file_upload`, `hidden_sensitive`, `login_no_https_hsts`, `no_captcha_login`, `method_override` |
+| `content` | Other things in the page HTML | `charset_missing`, `meta_refresh_offsite`, `base_tag`, `dangling_markup`, `autofill_hidden`, `default_pages`, `admin_panels`, `service_worker`, `manifest_cache` |
+| `thirdparty` | Scripts, iframes and data from other sites | `no_sri`, `dangerous_cdn`, `dead_domain`, `bucket_takeover`, `trackers`, `data_to_third_party`, `iframes`, `inventory` |
+| `libraries` | Old JavaScript libraries and server software | `vulnerable`, `eol`, `inventory` |
+| `dom` | DOM XSS and other risky JavaScript | `source_to_sink`, `postmessage`, `open_redirect_js`, `prototype_pollution`, `eval_usage`, `storage_sensitive_write`, `target_blank`, `inline_handlers`, `client_side_auth`, `debug_flags`, `hidden_endpoints` |
+| `injection` | Hints for injection bugs. All `candidate`, you need to test them | `reflected_params`, `sqli_params`, `path_traversal_params`, `ssrf_params`, `command_params`, `template_markers`, `jsonp`, `graphql`, `idor_ids`, `mass_assignment`, `xml_endpoints`, `deserialization` |
+| `surface` | Every place you could send input, also saved in full as `surface.json` | `summary`, `unvisited_routes`, `state_changing_get`, `auth_endpoints`, `oauth`, `unauth_api`, `methods` |
+| `meta` | Notes about the capture itself | `no_bodies`, `nav_failed`, `session`, `failed_requests` |
+
+For example `--only cookies,jwt` or `--skip injection,meta` or `--only dom.source_to_sink`.
+
+The list of vulnerable library versions (`VULNERABLE` in `checks/libraries.py`) and what secrets look like (`checks/patterns.py`) are kept by hand. The library list was last checked against the [retire.js](https://github.com/RetireJS/retire.js) database in December 2026. Add to both as new problems come out.
+
+## Tests
+
+The tests run every check on three fake captures in `tests/`. One is full of planted problems and every one of them has to be found. One is a well set up site that shouldn't get anything medium or worse. The last one is empty, just to make sure nothing crashes.
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest tests/
+```
+
+The fake captures are made by `tests/make_fixture.py`. If you change it, run `python tests/make_fixture.py` to make them again. When you add a check, plant the problem it looks for in the fixture and add it to `EXPECTED` in `tests/test_checks.py`.
 
 ## Things to know
 

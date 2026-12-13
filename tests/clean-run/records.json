@@ -1,0 +1,75 @@
+[
+ {
+  "method": "GET",
+  "url": "https://good.test/",
+  "host": "good.test",
+  "start": 1797185929.0,
+  "resource_type": "document",
+  "request_headers": {},
+  "post_data": null,
+  "status": 200,
+  "response_headers": {
+   "content-type": "text/html; charset=utf-8",
+   "content-security-policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
+   "strict-transport-security": "max-age=31536000; includeSubDomains; preload",
+   "x-content-type-options": "nosniff",
+   "x-frame-options": "DENY",
+   "referrer-policy": "strict-origin-when-cross-origin",
+   "permissions-policy": "camera=()",
+   "cross-origin-opener-policy": "same-origin",
+   "cache-control": "no-store"
+  },
+  "server_ip": "1.2.3.4",
+  "server_port": 443,
+  "tls": {
+   "protocol": "TLS 1.3",
+   "issuer": "R11",
+   "subject": "good.test",
+   "valid_from": 1797099529.0,
+   "valid_to": 1802369929.0
+  },
+  "failure": null,
+  "finished": true,
+  "redirected_from": null,
+  "redirect_chain": null,
+  "redirected": false,
+  "body_path": "bodies/doc",
+  "body_sha256": null,
+  "body_size": 10,
+  "body_err": null,
+  "bytes": 10
+ },
+ {
+  "method": "GET",
+  "url": "https://good.test/static/app.js",
+  "host": "good.test",
+  "start": 1797185929.0,
+  "resource_type": "script",
+  "request_headers": {},
+  "post_data": null,
+  "status": 200,
+  "response_headers": {
+   "content-type": "application/javascript",
+   "x-content-type-options": "nosniff"
+  },
+  "server_ip": "1.2.3.4",
+  "server_port": 443,
+  "tls": {
+   "protocol": "TLS 1.3",
+   "issuer": "R11",
+   "subject": "good.test",
+   "valid_from": 1797099529.0,
+   "valid_to": 1802369929.0
+  },
+  "failure": null,
+  "finished": true,
+  "redirected_from": null,
+  "redirect_chain": null,
+  "redirected": false,
+  "body_path": "bodies/app",
+  "body_sha256": null,
+  "body_size": 10,
+  "body_err": null,
+  "bytes": 10
+ }
+]

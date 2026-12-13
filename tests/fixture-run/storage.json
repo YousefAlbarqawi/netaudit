@@ -1,0 +1,10 @@
+[
+ {
+  "origin": "https://site.test",
+  "local": {
+   "auth_token": "eyJhbGciOiAibm9uZSJ9.eyJzdWIiOiAiMSIsICJlbWFpbCI6ICJhQHZpY3RpbS5pbyIsICJyb2xlIjogImFkbWluIn0.",
+   "api_secret": "zz9-secret-value-123"
+  },
+  "session": {}
+ }
+]

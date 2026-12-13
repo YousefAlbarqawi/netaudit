@@ -1,0 +1,42 @@
+[
+ {
+  "name": "sessionid",
+  "value": "abc",
+  "domain": ".site.test",
+  "path": "/",
+  "expires": -1,
+  "httpOnly": false,
+  "secure": false,
+  "sameSite": "None"
+ },
+ {
+  "name": "jwt",
+  "value": "eyJhbGciOiAibm9uZSJ9.eyJzdWIiOiAiMSIsICJlbWFpbCI6ICJhQHZpY3RpbS5pbyIsICJyb2xlIjogImFkbWluIn0.",
+  "domain": "site.test",
+  "path": "/",
+  "expires": -1,
+  "httpOnly": true,
+  "secure": true,
+  "sameSite": "Lax"
+ },
+ {
+  "name": "prefs",
+  "value": "eyJ0aGVtZSI6ICJkYXJrIiwgInJvbGUiOiAiYWRtaW4ifQ",
+  "domain": "site.test",
+  "path": "/",
+  "expires": -1,
+  "httpOnly": true,
+  "secure": true,
+  "sameSite": "Lax"
+ },
+ {
+  "name": "inside_banner",
+  "value": "1",
+  "domain": "site.test",
+  "path": "/",
+  "expires": 1804961929.0,
+  "httpOnly": true,
+  "secure": true,
+  "sameSite": "Lax"
+ }
+]

@@ -1,4 +1,5 @@
 import json
+from datetime import datetime
 from pathlib import Path
 
 from .config import SUPPORTED_NETCAP_FORMATS, MAX_BODY_BYTES, TEXT_TYPES
@@ -75,6 +76,8 @@ def load_run(run_dir):
         page_dirs = [run_dir]
         kind = "capture"
 
+    # Keys starting with _ (like run["_bodies"]) are added later by checks as
+    # caches, so work shared by several checks only happens once.
     return {
         "dir": run_dir,
         "name": run_dir.name,
@@ -118,7 +121,46 @@ def read_body(page, rec):
 
 def read_html(page):
     """The final rendered DOM (page.html), or "" if netcap couldn't save it."""
-    path = page["dir"] / "page.html"
-    if not path.exists():
-        return ""
-    return path.read_text(encoding="utf-8", errors="replace")
+    # Many checks read the same page, so keep it after the first read
+    if "_html" not in page:
+        path = page["dir"] / "page.html"
+        page["_html"] = path.read_text(encoding="utf-8", errors="replace") if path.exists() else ""
+    return page["_html"]
+
+
+def all_records(run):
+    """Every (page, record) in the run. A crawl loads the same script on every
+    page, so each method + url is only given once."""
+    seen = set()
+    for page in run["pages"]:
+        for rec in page["records"]:
+            key = f"{rec['method']} {rec['url']}"
+            if key in seen:
+                continue
+            seen.add(key)
+            yield page, rec
+
+
+def text_bodies(run):
+    """Every readable response body as (page, record, text), plus each page's
+    final HTML (record is None for that one). Read once, then reused."""
+    if "_bodies" not in run:
+        bodies = []
+        for page, rec in all_records(run):
+            text = read_body(page, rec)
+            if text:
+                bodies.append((page, rec, text))
+        for page in run["pages"]:
+            html = read_html(page)
+            if html:
+                bodies.append((page, None, html))
+        run["_bodies"] = bodies
+    return run["_bodies"]
+
+
+def run_time(run):
+    """When the capture happened, as a unix timestamp (from meta.json)."""
+    try:
+        return datetime.fromisoformat(run["meta"]["started_at"]).timestamp()
+    except (KeyError, TypeError, ValueError):
+        return datetime.now().timestamp()

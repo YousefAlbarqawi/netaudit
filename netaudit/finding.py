@@ -57,3 +57,11 @@ def sort_key(f):
 def is_at_least(severity, minimum):
     """True if `severity` is as bad as `minimum` or worse."""
     return SEVERITIES.index(severity) <= SEVERITIES.index(minimum)
+
+
+def mask(value, keep=6):
+    """Hide most of a secret so reports don't leak it: "eyJhbGciOi..." -> "eyJhbG…"."""
+    value = str(value)
+    if len(value) <= keep:
+        return value
+    return value[:keep] + "…"

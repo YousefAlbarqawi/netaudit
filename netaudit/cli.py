@@ -5,6 +5,7 @@ from pathlib import Path
 import typer
 
 from .checks import CHECKS
+from .checks.surface import surface
 from .console import console
 from .finding import SEVERITIES, merge_findings, sort_key, is_at_least
 from .loader import load_run
@@ -78,6 +79,11 @@ def audit(run_dir: str, out: str = "audits", min_severity: str = "info", only: s
     out_dir.mkdir(parents=True, exist_ok=True)
     write_json(out_dir / "findings.json", result)
     write_markdown(out_dir / "report.md", result)
+    # The full endpoint list for a future active tester (see FORMAT.md)
+    try:
+        write_json(out_dir / "surface.json", surface(run))
+    except Exception as e:
+        console.print(f"[red]Couldn't build surface.json:[/red] {type(e).__name__}: {e}")
 
     print_summary(result)
     console.print(f"Done in {time.time() - t0:.1f}s -> [cyan]{out_dir}[/cyan]")

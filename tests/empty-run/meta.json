@@ -1,0 +1,12 @@
+{
+ "format_version": 1,
+ "url": "https://empty.test/",
+ "final_url": "https://empty.test/",
+ "started_at": "2026-12-13T21:18:49",
+ "nav_error": null,
+ "kind": "capture",
+ "options": {
+  "bodies": true,
+  "session": false
+ }
+}

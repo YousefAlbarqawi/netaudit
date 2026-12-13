@@ -1,0 +1,16 @@
+[
+ {
+  "url": "ws://site.test/socket?token=abcdefgh12345",
+  "opened": 1797185929.0,
+  "closed": null,
+  "error": null,
+  "frames": [
+   {
+    "time": 1797185929.0,
+    "direction": "received",
+    "type": "text",
+    "data": "{\"type\":\"err\",\"msg\":\"Traceback (most recent call last)\"}"
+   }
+  ]
+ }
+]
